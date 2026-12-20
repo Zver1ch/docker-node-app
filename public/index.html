@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Конвертер температуры</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f3f5f8; color: #1c2430; }
+    main { max-width: 460px; margin: 48px auto; padding: 28px; background: #fff; border-radius: 12px; box-shadow: 0 2px 12px rgba(0, 0, 0, .08); }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    #greeting { margin: 0 0 20px; color: #5a6675; }
+    label { display: block; margin: 12px 0 4px; font-size: 14px; color: #5a6675; }
+    input, select, button { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; border: 1px solid #c9d1dc; border-radius: 8px; }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+    button { margin-top: 20px; border: 0; background: #1f6feb; color: #fff; cursor: pointer; }
+    #result { margin-top: 20px; min-height: 28px; font-size: 20px; font-weight: 600; }
+    #result.error { color: #c62828; font-size: 16px; }
+    footer { margin-top: 20px; font-size: 13px; color: #8894a3; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Конвертер температуры</h1>
+    <p id="greeting">&nbsp;</p>
+    <form id="form">
+      <label for="value">Значение</label>
+      <input id="value" name="value" type="number" step="any" value="100" required>
+      <div class="row">
+        <div>
+          <label for="from">Из шкалы</label>
+          <select id="from" name="from">
+            <option value="c">Цельсий (°C)</option>
+            <option value="f">Фаренгейт (°F)</option>
+            <option value="k">Кельвин (K)</option>
+          </select>
+        </div>
+        <div>
+          <label for="to">В шкалу</label>
+          <select id="to" name="to">
+            <option value="c">Цельсий (°C)</option>
+            <option value="f" selected>Фаренгейт (°F)</option>
+            <option value="k">Кельвин (K)</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit">Перевести</button>
+    </form>
+    <div id="result"></div>
+    <footer id="info"></footer>
+  </main>
+  <script>
+    const units = { c: '°C', f: '°F', k: 'K' };
+    const result = document.getElementById('result');
+
+    fetch('/api/info').then((r) => r.json()).then((info) => {
+      document.getElementById('greeting').textContent = info.greeting;
+      document.getElementById('info').textContent = `Контейнер: ${info.hostname} · Node.js ${info.node}`;
+    });
+
+    document.getElementById('form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const params = new URLSearchParams(new FormData(event.target));
+      const response = await fetch(`/api/convert?${params}`);
+      const body = await response.json();
+      result.classList.toggle('error', !response.ok);
+      result.textContent = response.ok
+        ? `${body.value} ${units[body.from]} = ${body.result} ${units[body.to]}`
+        : body.error;
+    });
+  </script>
+</body>
+</html>
